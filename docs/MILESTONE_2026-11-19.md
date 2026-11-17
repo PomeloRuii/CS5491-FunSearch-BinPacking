@@ -2,20 +2,21 @@
 
 **Project:** Sample-Efficient FunSearch via Behavioral Fingerprinting for Online Bin Packing.
 
-The first public research milestone is complete:
-[GitHub repository](https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking),
-commit [bbc1855fd75c34633098224eb620eedea7a7c9eb](https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking/commit/bbc1855fd75c34633098224eb620eedea7a7c9eb).
-This draft is updated on November 3 using completed measurements. The next
-section preserves the earlier separate-worker findings; the measured fused
-follow-up and post-success audit below supersede its then-future work status.
+The fixed-pool replay showed that behavioral filtering avoided six completed
+full evaluations per block relative to Exact. The S2 probe bank distinguished
+a candidate pair that matched under every original bank.
+
+The first public snapshot is available in the
+[GitHub repository](https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking) at
+[commit bbc1855](https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking/commit/bbc1855fd75c34633098224eb620eedea7a7c9eb).
 
 We implemented Standard FunSearch, exact-source filtering and behavioral
-fingerprints at16/64/128 states, preserving the upstream islands, feasible-bin
+fingerprints at 16/64/128 states, preserving the upstream islands, feasible-bin
 filtering, first-maximum `np.argmax` selection and original packing fitness.
-A real16-candidate Qwen3.8 pool was generated in two waves with actual intervening
-evaluation/database feedback. A fixed-pool comparison then completed two serial,
-balanced timing blocks and independent audits:158 disposable Docker tasks,
-verified source/task receipts, separate databases and cleanup throughout.
+Qwen3.8 generated the 16-candidate pool in two waves with evaluation and database
+feedback between them. The fixed-pool comparison used separate databases, two
+serial, balanced timing blocks and independent audits across 158 disposable
+Docker tasks.
 
 | Setting | Full attempted/completed per block | Mean normal wall time |
 | --- | ---: | ---: |
@@ -25,92 +26,89 @@ verified source/task receipts, separate databases and cleanup throughout.
 | Behavioral64 | 2/2 | 16.339s |
 | Behavioral128 | 2/2 | 16.474s |
 
-Behavioral avoided six successful full evaluations relative to Exact per block,
-but was **8.5–9.4% slower end to end**. At16 states, ten fingerprint containers
-cost12.770s while successful pure fingerprint work totalled0.00684s. Container
-lifecycle dominates. All settings retained best fitness-1142.541667 (OR3 mean
-212.416667; Weibull mean2072.666667), matching trusted Best Fit family means.
+With separate fingerprint containers, behavioral filtering took **8.5–9.4%**
+longer end to end than Exact. At 16 states, the ten fingerprint containers took
+12.770 s, including 0.00684 s of successful fingerprint computation. All settings
+retained a best fitness of −1142.541667 (OR3 mean 212.416667 and Weibull mean
+2072.666667), matching the trusted Best Fit family means.
 
-All42 behavioral skip events were covered by21 independent source/N full audits
-and27 reserved-state probes. Candidate10 matched candidate8 at every fingerprint
-size yet measured-2649.458333 versus-2750; the256 reserved decisions also matched.
-No current-best improvement was missed, but an early Best-Fit-quality incumbent
-makes that a limited quality test. Equal fingerprints are not functional equivalence.
+Independent audits covered all 42 behavioral skip events through 21 full
+evaluations keyed by source and fingerprint size and 27 reserved-state probes.
+Candidates 10 and 8 matched at every fingerprint size and on all 256 reserved
+decisions, yet their measured fitness was −2649.458333 and −2750, respectively.
+No audited skip exceeded the current best. The search had already reached
+Best Fit quality early in the replay.
 
-Development-only analysis identifies a structural sampling bias: retaining only
-FF/BF-disagreement states excludes arrivals at least half the bin capacity.
-Candidate10 changes ranking at two-thirds capacity. The development data contain
-86 exact-boundary OR arrivals and584 above-boundary Weibull arrivals; all original
-fingerprint sizes omit those regions. Increasing N under the same rule cannot
-repair that coverage gap.
+Development-only analysis identified a coverage gap. Selecting states where
+First Fit and Best Fit disagree excludes items at least half the bin capacity.
+Candidate 10 changes its ranking at two-thirds capacity. The Development data
+contain 86 OR arrivals at that boundary and 584 Weibull arrivals above it.
+All original fingerprint sizes omit these regions because they share the same
+eligibility rule.
 
-At that earlier stage we proposed a separately authorized, at-most45-task development experiment:
-one fresh container per candidate with fingerprinting plus conditional full
-evaluation, compared against Exact, and six development boundary challenges for
-sources8/10. No process reuse across candidates is proposed. Before execution,
-remove legacy host-wide dataset initialization and validate the narrow change.
+The fused follow-up plan capped the Development experiment at 45 tasks. It used
+one container per candidate for fingerprinting and conditional full evaluation,
+an Exact control and six Development boundary challenges for candidates 8 and 10.
 
-Limitations remain: one fixed pool and two timing observations, no demonstrated
-reduction in LLM calls or general speedup, post-hoc boundary regression design,
-legacy host reference-data loading, retrospective OR exposure, missing Weibull
-generator seed, ordinary Docker residual risks and incomplete fresh-machine
-runtime reproduction. Both finite pilot grants are exhausted:30 logged requests
-plus unresolved earlier connectivity; main0/540. Qwen3.8 is the documented change
-from the original Qwen2.5-Coder plan. The unchanged main campaign is **no-go**.
-New findings will enter the same GitHub repository through a reviewed incremental
-clean export; no further publication or model execution is authorized here.
+The earlier setup initialized reference data on the host. The OR split was
+retrospective and followed earlier data exposure. The Weibull generator seed
+was unavailable, and fresh-machine runtime reproduction was incomplete. The Docker workers retained
+the documented isolation risks.
 
 ## November 3 measured update
 
-Recovery v1.2 completed43 disposable Docker tasks and both paired blocks.
-Exact took15.835/15.721s; Fused16 took14.581/14.614s, a7.48% mean reduction
-with six fewer completed full evaluations per block. All histories, source seals
-and cleanup checks passed. Best fitness stayed-1142.541667. Candidate10 still
-falsely matches the original bank, while all six development boundary probes
-distinguish it from candidate8. Historical negative separate-worker results remain
-valid observations. These two timing repeats do not establish general superiority
-or reduced LLM calls. Next: development-only coverage mitigation/independent
-validation; unchanged540-call campaign remains no-go. See the new measured report.
+Recovery v1.2 completed 43 disposable Docker tasks across the two paired blocks
+and the associated checks. Exact took 15.835 s and 15.721 s, compared with
+14.581 s and 14.614 s for Fused16. Fused16 reduced mean elapsed time by 7.48%
+and completed six fewer full evaluations per block. Best fitness stayed at
+−1142.541667. The original bank continued to match candidates 10 and 8, and all
+six post-hoc Development boundary probes distinguished them. The timing
+comparison covers two paired repeats on one fixed candidate pool.
+[Fused v1.2 results](FUSED_V12_MEASURED_RESULTS.md)
 
-## Post-success method alignment and next research decision
+## Source cache and island-level feedback
 
-The actual fused cache includes only fully evaluated sources. Candidate 14 was
-behaviorally skipped, so identical source 15 still used a fingerprint container
-and is included in the seven behavioral matches. This is a source-coverage
-limitation relative to the intended two-stage filter, not reversed filter order.
-The measured ten-versus-nine containers and 7.48% timing observation stay unchanged.
+The fused cache recorded fully evaluated sources. After candidate 14 was skipped,
+candidate 15 reused its exact source but still required a fingerprint container.
+Candidate 15 was one of seven behavioral matches. Fused16 used ten containers
+per block and Exact used nine.
 
-Global best equality conceals island opportunities: concurrent Exact scores for
-skipped 3 and 13 exceed their Fused selected-island incumbents. This is post-hoc
-opportunity analysis, not a simulated evolutionary result. Registration/prompt
-differences remain an important unresolved research risk.
+Under concurrent Exact evaluation, candidates 3 and 13 scored above the
+incumbents in the islands selected for them by Fused16. This post-hoc comparison
+uses the incumbents at each skip. Registrations and prompts differed between arms.
 
-The new [state-policy proposal](NEXT_STATE_POLICY_V2.md) separates generic arrival/
-configuration coverage, a terminal-source index and numerical fallback changes.
-It compares all N against original banks and Exact using shared controls, freezes
-development-side validation before source execution, and treats all previously
-inspected challenges as diagnostics. No new execution or generation is authorized;
-the unchanged 540-call campaign remains NO-GO.
+The [state-policy proposal](NEXT_STATE_POLICY_V2.md) broadened arrival and bin
+configuration coverage, added an index of terminal source outcomes, and defined
+a numerical fallback. It compared each probe count against the original banks
+and Exact under shared controls. The Development validation states were frozen
+before candidate execution. Previously inspected challenges served as diagnostics.
 
 ## November 4: State Policy v2 measured follow-up
 
-S2-N16 mean normal wall was 13.211s (sample SD 0.076s), versus concurrently
-measured Exact C1 15.275s and S0-N16 C1/F1 12.867s. S2 completed three full
-evaluations per arm, S0 two, Exact eight. S2 at all three N values distinguished
-Candidate 10 from 8; S0 at all three sizes retained the false match. The prospective
-development validation measured 22/256 decision disagreements for that pair.
-All 138 behavioral-origin skip events were independently covered using eight
-unique-source full audits and eight validation workers; S2 skips had zero observed
-decision/fitness false matches. Island opportunities and database/prompt differences
-from Exact remain. Same global best is not evidence of equivalent live-search quality.
+S2-N16 mean normal wall time was 13.211 s (sample SD 0.076 s), compared with
+15.275 s for Exact C1 and 12.867 s for S0-N16 C1/F1. S2 completed three full
+evaluations per arm, S0 two, and Exact eight. S2 distinguished candidates
+10 and 8 at 16/64/128 states. S0 matched the pair at all three sizes.
+The independent Development validation found 22 disagreements in 256 decisions
+for that pair. Eight unique-source full audits and eight validation workers
+covered all 138 behavioral-origin skip events. The audit observed zero validation
+decision or fitness mismatches among S2 skips in this pool. S2 and Exact tied in
+global best fitness. They differed in island opportunities, database histories
+and prompts.
 
-The study completed 241 disposable tasks and three timing repeats of one known
-16-source pool, not three independent live searches. S2 was 2.7–3.5% slower than
-S0 and 13.4–14.0% lower in normal wall than concurrent Exact. Audit worker lifecycle
-was 24.971s; complete audit host wall was not separately instrumented. All-in
-controller wall was 390.298s. Do not claim audit-inclusive per-arm speedups.
-No held-out evaluation or new LLM requests were made. The known-pool, post-hoc
-state design and finite fingerprints limit generalization. See
-[the full report](STATE_POLICY_V2_RESULTS.md) and exported scalar tables. The original negative results and historical design
-remain preserved. Next: one bounded live-feedback Pilot, then a separately approved
-540-call protocol if its pass criteria are met; neither has run.
+The study completed 241 disposable tasks, with three timing repeats on the same
+16-source pool. S2 took 2.7–3.5% longer than S0 and 13.4–14.0% less time than
+concurrent Exact in normal processing. Audit worker lifecycle took 24.971 s.
+Total controller wall time was 390.298 s. The per-arm comparison covers normal
+processing. Complete audit host wall time was unmeasured. This Development replay
+used fixed candidates and finite probes, with no new LLM requests. The observed
+results apply to this pool. [State Policy v2 results](STATE_POLICY_V2_RESULTS.md)
+
+## Historical status · November 3–4, 2026
+
+By November 4, the two pilot allocations had used 30 logged Qwen3.8 requests.
+Earlier connectivity activity remains unquantified. Qwen3.8 replaced the originally
+proposed Qwen2.5-Coder. At that point the main study ledger was at 0/540 and the
+unchanged 540-call plan was on hold. The next step was a bounded live-feedback
+pilot. The pilot and the 540-call study subsequently completed.
+[Live pilot closeout](V4_MINI_PILOT_CLOSEOUT.md) · [Final report](../paper/FINAL_REPORT.md)
