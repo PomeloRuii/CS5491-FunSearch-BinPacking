@@ -8,5 +8,5 @@ dependencies:
       - numpy==1.26.4
       - scipy==1.13.1
       - absl-py==2.1.0
+      - matplotlib>=3.8
 # Phase 3 generation uses Python's standard-library HTTP client, not an SDK.
-# Existing broader environment freeze: phase1b/environment.freeze.txt.

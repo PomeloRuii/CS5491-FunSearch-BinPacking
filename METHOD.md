@@ -53,8 +53,9 @@ one further avoided full attempt is a validity rejection, not a duplicate saving
 Normal, audit, generation, intermediate learning and timing-repeat costs are
 reported separately. Failed pure durations are missing measurements, not zero.
 
-The live multi-seed matched-budget campaign remains unrun. The fixed pool cannot
-establish that each arm would generate the same descendants, fewer LLM calls,
+*(Historical note: the paragraphs below preserve the Phase 2/3 pre-main-study milestone status prior to completing the 540-request live search reported in [paper/FINAL_REPORT.md](paper/FINAL_REPORT.md) and `results/main_study/`.)*
+
+The live multi-seed matched-budget campaign was subsequently completed (see `paper/FINAL_REPORT.md`). At that earlier replay stage, the fixed pool could not establish that each arm would generate the same descendants, fewer LLM calls,
 or equal long-run search quality. Current evidence does not justify starting the
 full540-call campaign unchanged. Larger fingerprint sizes showed no additional
 discrimination here;16 is a parsimonious future candidate, not a statistically
@@ -106,5 +107,4 @@ controller wall was 390.298s. Do not claim audit-inclusive per-arm speedups.
 No held-out evaluation or new LLM requests were made. The known-pool, post-hoc
 state design and finite fingerprints limit generalization. See
 [the full report](docs/STATE_POLICY_V2_RESULTS.md) and exported scalar tables. The original negative results and historical design
-remain preserved. Next: one bounded live-feedback Pilot, then a separately approved
-540-call protocol if its pass criteria are met; neither has run.
+remain preserved. *(Historical November 4 milestone note: both the bounded live-feedback V4 Pilot and the 540-call matched main study were subsequently completed and are reported in [paper/FINAL_REPORT.md](paper/FINAL_REPORT.md).)*

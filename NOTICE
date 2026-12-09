@@ -7,9 +7,8 @@ Copied upstream files preserve Copyright 2023 DeepMind Technologies Limited
 and their Apache License, Version 2.0 headers.
 
 The original license is retained at phase1b/reference/LICENSE and copied to
-the repository root. Existing Phase 1 changes are documented in
-phase1b/reference_changes.patch. Phase 2 and Phase 3 additions and their
-limitations are documented in the corresponding reports.
+the repository root. Phase 1, Phase 2, and Phase 3 provenance and limitations
+are documented in SOURCE_PROVENANCE.json and the corresponding reports.
 
 OR/Weibull instance literals are retained from the audited upstream snapshot.
 OR-Library attribution/provenance limitations and the missing original Weibull

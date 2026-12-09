@@ -1,5 +1,7 @@
 # Project guide: implementation, evidence and open research
 
+> **Final study status:** The 540-request matched live main study, 18-event independent skip audit, and held-out evaluation are **completed**. See [the final paper](../paper/FINAL_REPORT.md), [supplement](../paper/SUPPLEMENT.md), and `results/main_study/`. Historical phase sections below retain their milestone framing at the time.
+
 ## Research question and shared contract
 
 Standard evaluates every static-valid candidate. Exact skips previously fully
@@ -20,6 +22,7 @@ registration. See [method](../METHOD.md) and [filter coverage](FILTER_ORDER_AUDI
 | Completed fused v1.2 | Fresh paired Exact/Fused16 timings, owned restores, 43 disposable tasks and boundary decisions | A collision fix, fresh-machine certification or a main campaign |
 | Completed State Policy v2 | S0/S2 at N16/64/128 with shared C1/F1, three timing repeats, 241 tasks and independent audits | General superiority, live multi-seed search or a pristine held-out validation |
 | Completed V4 live Mini Pilot | Six live-feedback rounds per method, independent skip audits and a prompt-metadata fairness finding | Matched multi-seed quality, held-out performance or end-to-end speedup |
+| **Completed 540-request Main Study** | Three matched live pairs (Standard / Exact / S2-N16, 60 waves each), 18-event skip audit, and held-out incumbent evaluation | Generalization beyond three pairs, two benchmark families, and one local host |
 
 The dated [post-publication findings](POST_PUBLICATION_FINDINGS_V1.md) are historical
 analysis; their then-proposed experiment was later completed as v1.2. Failed v1
@@ -47,8 +50,9 @@ and v1.1 attempts remain preserved privately and are not successful timing runs.
 
 `phase1b/` supplies trusted scoring and development-only loading. `phase2/`
 contains shared validity, filtering, frozen dataset metadata and trusted replay.
-`phase3/` integrates real database prompts, Qwen artifacts, source-bound execution
-and controlled replay. `phase3/fused_followup_v1/` adds the separately versioned
+`phase3/` integrates real database prompts, Qwen artifacts, source-bound execution,
+controlled replay, and the matched live main-study controllers (`main_study_v1/`,
+`main_study_auto_v1/`, `live_pilot_v1/`, and `final_test_v1/`). `phase3/fused_followup_v1/` adds the separately versioned
 worker/controller; `recovery_v1_2` uses independently owned checkpoint state and
 the Windows-compatible observer. Public protocols are descriptive projections,
 not private execution manifests. Data-free analysis tools live in `tools/`.
@@ -67,4 +71,6 @@ evidence is under `results/state_policy_v2/`; source is under
 statistics and audit counts without raw inputs or candidate execution. S2 retained
 Candidate 10 but did not resolve island-registration losses. The subsequent
 [live Mini Pilot](V4_MINI_PILOT_CLOSEOUT.md) exercised generation, evaluation and
-database feedback. The matched multi-seed main study remains unrun.
+database feedback. *(Historical milestone note above; the 540-request matched
+live main study and held-out comparison subsequently completed—see
+[the final report](../paper/FINAL_REPORT.md) and `results/main_study/`.)*

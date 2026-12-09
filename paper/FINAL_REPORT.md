@@ -1,120 +1,94 @@
 # Sample-Efficient FunSearch via Behavioral Fingerprinting for Online Bin Packing
 
-*CS5491 Artificial Intelligence · Final Project · FunSearch Enhancements*
+**Author:** Sirui Hu · **Course:** CS5491 Artificial Intelligence — Final Project (FunSearch Enhancements)  
+**Repository:** `https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking` (tag `final`)
 
 ## Abstract
 
-Full packing evaluations consume search time even when source-distinct heuristics make the same placement decisions. We use a fixed 16-state behavioral filter, S2-N16, to screen for this redundancy and compare it with Standard FunSearch and exact-source filtering in three matched live pairs. At 180 generation requests per method, S2-N16 completed 48 full evaluations versus 83 for Exact and 180 for Standard, a 42.2% reduction versus Exact. An audit of 18 skips found two fitness mismatches and seven potential selected-island gains. Development and held-out fitness tied in two pairs. In the third pair, S2-N16 achieved higher equal-family fitness on both splits, with fewer Weibull bins and more OR3 bins.
+Full online bin-packing evaluations consume search time whenever an LLM produces syntactically distinct programs that induce identical placement decisions. We evaluate **S2-N16**, a stratified 16-state behavioral filter paired with terminal-skip reuse (`C1`) and recoverable fallback (`F1`), against **Standard FunSearch** and normalized **Exact-source** filtering across three matched live pairs (540 total LLM requests). S2-N16 reduced full Development evaluations from 180 (Standard) and 83 (Exact) to **48** (**42.2% fewer** than Exact), cutting pure packing compute by 46.0% (`36.872 s` vs `68.289 s`) with only `0.102 s` of pure probe compute (`5.524 s` fingerprint phase). Method-active time fell in two pairs (`−90.801 s`, `−13.049 s`) and rose in Pair 2 (`+28.131 s`) due to generation variance and seven extra container launches. An independent 18-event audit found two fitness mismatches, seven potential selected-island improvements (six tied with representatives), and zero missed global-best gains. Development and held-out fitness tied Best Fit (`−1,142.542` / `−1,133.875`) in Pairs 0–1; in Pair 2, S2-N16 discovered a heuristic (`candidate 162`) outperforming Best Fit and both controls by `+22.917` Development points and `+21.875` held-out points via a Weibull-vs-OR3 trade-off.
 
-## 1. Motivation and background
+## 1. Motivation and Problem Definition
 
-FunSearch generates heuristic functions with an LLM, evaluates them, and uses an island database of selected programs to construct later prompts [1–3]. In online bin packing, items arrive sequentially and must be placed without seeing future items. The evaluator calls the candidate's `priority(item, bins)` on feasible residual capacities, selects the first maximum, and opens a new bin if none fits. The aim is to minimize bins used. First Fit and Best Fit provide packing baselines.
+FunSearch [1–3] automates heuristic discovery by sampling candidate programs from an LLM, evaluating them on benchmark streams, and storing top performers in a multi-island evolutionary database to construct future prompts. In **online bin packing**, items `x > 0` arrive sequentially without lookahead and must be placed into a bin of capacity `C` without recall. At each arrival, the evaluator restricts `bins` to feasible residual capacities `r >= x`, calls the candidate's `priority(item, bins)`, places the item in the first `argmax` index, or opens a new bin if none fits. Fitness is negative equal-family mean bins (higher is better), benchmarked against **First Fit** (`−1,145.375`) and **Best Fit** (`−1,142.542`) on Development.
 
-Different source programs can make the same decisions. We test whether a short decision trace reduces full evaluations at a matched generation budget, and track timing, search feedback and packing quality.
+As search progresses around strong islands, LLMs frequently generate syntactically distinct programs (e.g., algebraic rewrites, dead expressions, or rescaled scores) that produce the same packing order. Running full multi-thousand-item evaluations on redundant candidates wastes search budget. We investigate whether a lightweight behavioral decision trace screens out redundant evaluations prior to full packing without degrading evolutionary search quality.
 
-## 2. Fixed probes and processing policy
+## 2. Method: Stratified Behavioral Fingerprinting (S2-N16)
 
-S2 collects feasible states along First Fit, Best Fit, Worst Fit and seeded random Development prefixes. It stratifies by family, four item-size bands cut at ¼, ½ and ¾ of capacity, and two layouts with an empty bin and either one occupied feasible bin or at least two distinct occupied residual capacities. Selection favors available exact fits and tied capacities, uses hash order to break ties, and redistributes empty strata. Rounds of 16 distinct states form fixed nested 16/64/128 banks. A separate Development-side construction provides 256 validation states [E1].
+Each candidate passes through a staged pipeline: (1) **Static AST screening** (`phase3-numerical-ast-v2`), rejecting unsafe nodes or output-buffer writes; (2) **Exact-source cache**, skipping normalized-source matches against previously evaluated representatives; (3) **C1 terminal-skip index**, skipping exact source repeats of previously validated behavioral skips; (4) **S2-N16 behavioral probing** inside an isolated Linux Docker container (`1` CPU, `512 MiB` RAM, read-only root, no network, `10 s` deadline); and (5) **Conditional full evaluation** in the same isolated worker using a fresh namespace if the fingerprint is novel or encounters a recoverable `F1` validity error. Only completely evaluated candidates register in the island database.
 
-For state s = (x, r, I), x is the item, r the feasible capacities and I their original bin indices. The fingerprint records the selected index on each fixed probe using the evaluator's tie rule.
+**Why S0 failed and how S2 fixes it.** Earlier replay (`S0`) selected probe states where First Fit and Best Fit disagreed (`FF != BF`). Because `FF = BF` whenever an item cannot fit into multiple distinct bins or exceeds half the bin capacity (`x >= C/2`), `S0` had a structural blind spot: it failed to separate archived candidate `#10` (whose ranking changed at `x = 2/3 C`) from `#8` (`−2,649.458` vs `−2,750.0`) across all bank sizes (`16/64/128`), missing `22/256` validation disagreements [E1]. **S2** eliminates this blind spot by collecting reachable states along First Fit, Best Fit, Worst Fit, and seeded random Development prefixes, stratified by family (`OR3`, `Weibull 5k`), four item-size quartile bands (`<= C/4`, `< C/2`, `<= 3C/4`, `> 3C/4`), and two bin layouts (one occupied bin vs `>= 2` distinct occupied residual capacities, plus an empty bin). Hash-sorted selection prioritizes exact-fit and tied-capacity coverage in nested rounds of 16 states (`16/64/128`). For state `s = (x, r, I)` with original indices `I`, the fingerprint is:
 
-$$ dₕ(s) = I[first argmaxⱼ pₕ(x, r)ⱼ],   Φₙ(h) = (dₕ(s₁), …, dₕ(sₙ)). $$
+`d_h(s) = I[first argmax_j p_h(x, r)_j],   Phi_N(h) = (d_h(s_1), ..., d_h(s_N)).`
 
-After static checks, Standard fully evaluates candidates. Exact skips matching normalized source. S2-N16 applies Exact, then reuses a recorded behavioral skip for the same source (C1). Remaining candidates run the probes. A vector match marks a suspected duplicate of an evaluated representative. A miss proceeds to full evaluation, as does a recoverable probe failure (F1). Only complete valid results register. A matching vector establishes agreement on the selected probes and serves as a screening signal for full-stream behavior.
+## 3. Experimental Setup and Replay Calibration
 
-<!-- pagebreak -->
+**Stage 1 (Fixed-pool replay calibration).** Replaying a 16-request Qwen candidate stream across three counterbalanced timing orders [E1] showed that **S2-N16**, **S2-N64**, and **S2-N128** each required 3 full evaluations per block versus 8 for Exact, separated `#10/#8` with zero observed decision/fitness false matches across 138 skip audits, and lowered mean normal wall time from `15.275 s` (Exact C1) to `13.211 s` (S2-N16). Because `N=16` matched `N=64` and `N=128` in discrimination with minimal probes, we froze **S2-N16** for live search.
 
-## 3. Fixed-pool replay and live controls
+**Stage 2 (Matched live main study).** We ran three matched pairs comparing Standard, Exact, and S2-N16 at 60 LLM requests per method per pair (540 total main requests), initialized from matched checkpoints with independent island databases, paired decoding seeds (`549100001–549102060`), and rotating serial order. Full Development evaluation covered 12 OR3 (`N=500`, `C=150`) and 3 Weibull (`N=5,000`, `C=100`) instances [1, 4] with equal-family fitness:
 
-**Replay.** To compare probe sizes on a fixed pool, every replay arm received the same ordered 16-request candidate stream. In the state-policy replay, S2-16/64/128 each completed three full evaluations per block versus eight for Exact, retained the same best fitness, and separated the known #10/#8 false match that S0 missed. N16 was the smallest tested S2 bank to match the larger banks on this pool. The live study used N16 [E1].
+`F(h) = -0.5 * [mean_bins_OR3(h) + mean_bins_Weibull(h)].`
 
-**Live search.** To measure evaluation savings during live search, we used 60 requests per method in each of three matched pairs (540 main requests). Methods started from matched checkpoints with independent databases, paired decoding seeds and rotating serial order. Skips and registrations could change later prompts and candidates. Full evaluation used 12 OR3 and three Weibull Development instances [1, 4]. Fitness is higher-is-better, with 50% weight per family.
+The generator was local Ollama `qwen3.8:27b-q4_K_M` on an NVIDIA RTX 5090 (`temperature=0.2`, `top_p=0.9`, `max_tokens=512`, `32,768` context, reasoning off), replacing the proposed `Qwen2.5-Coder-7B-Instruct` with no DeepSeek fallback and `$0` external API fees.
 
-$$ F(h) = −½ [mean bins_OR3(h) + mean bins_Weibull(h)]. $$
+## 4. Efficiency, Detection Overhead, and Timing Insights
 
-The fixed generator was local Ollama Qwen3.8 27B Q4_K_M on an NVIDIA RTX 5090, with temperature 0.2, top-p 0.9, 512 output tokens, 32,768-token context and reasoning disabled. It replaced the proposed Qwen2.5-Coder-7B-Instruct. Recorded usage shows no DeepSeek fallback and $0 in external API charges. Hardware and electricity costs were unmetered.
-
-## 4. Efficiency and timing
-
-| Method | Requests | Full evals | Containers | Generation (s) | Evaluation (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Standard | 180 | 180 | 180 | 978.605 | 1,015.787 |
-| Exact | 180 | 83 | 83 | 986.405 | 763.814 |
-| S2-N16 | 180 | 48 | 99 | 925.612 | 748.887 |
+| Method | Requests | Full Evals | Containers | Gen (s) | Eval (s) | Pure Eval (s) | FP Phase / Compute (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standard | 180 | 180 | 180 | 978.605 | 1,015.787 | 130.956 | 0.000 / 0.000 |
+| Exact | 180 | 83 | 83 | 986.405 | 763.814 | 68.289 | 0.000 / 0.000 |
+| S2-N16 | 180 | **48** | 99 | 925.612 | 748.887 | **36.872** | 5.524 / **0.102** |
 
 ![Figure 1. Full Development evaluations and paired method-active differences versus Exact.](../figures/efficiency.png)
 
-S2-N16 used 42.2% fewer full evaluations than Exact and 73.3% fewer than Standard. Against Exact, its method-active differences were −90.801, −13.049 and +28.131 s. In Pair 2, S2-N16 used ten fewer full evaluations and seven more containers than Exact. Generation plus evaluation time includes method-owned readiness, filtering, worker and registration costs. Human approval, shared orchestration, downtime and independent audit time are excluded.
+Across 540 requests, S2-N16 avoided 35 full evaluations vs Exact (**42.2% reduction**) and 132 vs Standard (**73.3%**), cutting pure packing computation by **46.0%** (`36.872 s` vs `68.289 s`). Pure behavioral probe calculation totaled just **`0.102 s`** (~1 ms per fingerprinted candidate), and the entire fingerprint stage took `5.524 s`. However, paired method-active time differences (S2-N16 minus Exact) were `−90.801 s` (Pair 0), `−13.049 s` (Pair 1), and **`+28.131 s`** (Pair 2). Decomposing Pair 2 reveals two non-probe causes: `+19.662 s` from stochastic LLM generation latency (`335.322 s` vs `315.660 s`) and `+8.469 s` in evaluation time because S2-N16 launched **7 more disposable Docker containers** than Exact (`37` vs `30`) while saving 10 full evaluations (`20` vs `30`). **Insight:** behavioral fingerprinting is computationally free, so end-to-end speedup depends on whether avoided full-packing work exceeds extra sandbox container startup/teardown cost.
 
-<!-- pagebreak -->
+## 5. Packing Quality, Baselines, and Discovered Heuristic Analysis
 
-## 5. Development packing quality
-
-| Pair | Method | Final fitness | OR3 mean bins | Weibull mean bins |
+| Pair | Method / Baseline | Final Fitness | OR3 Mean Bins | Weibull Mean Bins |
 | --- | --- | ---: | ---: | ---: |
-| 0 | All methods | −1,142.542 | 212.417 | 2,072.667 |
-| 1 | All methods | −1,142.542 | 212.417 | 2,072.667 |
+| Baseline | First Fit (`trusted_validation`) | −1,145.375 | 213.083 | 2,077.667 |
+| Baseline | Best Fit (`trusted_validation`) | −1,142.542 | 212.417 | 2,072.667 |
+| 0 & 1 | Standard, Exact, and S2-N16 (tied) | −1,142.542 | 212.417 | 2,072.667 |
 | 2 | Standard and Exact | −1,142.542 | 212.417 | 2,072.667 |
-| 2 | S2-N16 | −1,119.625 | 225.583 | 2,013.667 |
+| 2 | **S2-N16 (`candidate 162`, wave 42)** | **−1,119.625** | 225.583 | **2,013.667** |
 
-![Figure 2. Pair 2 Development trajectory at full scale and zoomed after wave 4. The jump at wave 42 gives S2-N16 a 22.917-point final advantage over both controls.](../figures/fitness_pair2.png)
+![Figure 2. Best-so-far Development fitness across all three matched pairs.](../figures/fitness.png)
 
-Pairs 0 and 1 tie. In Pair 2, S2-N16 uses 13.167 more OR3 bins and 59.000 fewer Weibull bins per instance than both controls. Its equal-family fitness improves by 22.917 points.
+![Figure 3. Pair 2 Development trajectory at full scale and zoomed after wave 4.](../figures/fitness_pair2.png)
 
-## 6. Independent audit of skips
+In Pairs 0 and 1, all three methods converged rapidly to Best Fit quality (`−1,142.542`), outperforming First Fit by `+2.833` points. In Pair 2, at wave 42, S2-N16 discovered `candidate 162` (`source_sha256` `6894842e…`), achieving **`+22.917` fitness over Best Fit/controls** (`+25.750` over First Fit). Inspecting its code (`results/main_study/discovered_heuristics/pair2_s2_n16_candidate162.py`) explains the mechanism:
 
-To measure what the filter skipped, a frozen hash rank selected six direct behavioral or C1 skip events per pair from 68 eligible events. The 18 sampled events covered 24 distinct sources across candidates and representatives. Each received one independent full Development evaluation and a vector of 256 separate validation decisions. Opportunity margins compare the remeasured candidate with the historical pre-skip threshold, using a tolerance of 1e-9.
+`score = 300.0 * (residual / bins) - 1.5 * residual + 80.0 / bins` (with `1e6` when `residual == 0`).
 
-| Pair | Events | Fitness mismatches | Vector-mismatch events | Island opportunities | Above global best |
+**Insight:** By awarding `1e6` to exact fits (`residual == 0`) while positively weighting relative slack (`residual / bins`) and compactness (`1 / bins`) for non-exact placements, the heuristic sacrifices `13.167` uniform OR3 bins per instance (where Best Fit's tight packing excels) to avoid tiny unusable slivers on heavy-tailed Weibull streams, saving **59.000 Weibull bins** per instance. Because `F(h)` averages raw bin counts 50/50 across families whose scales differ ~10x, large Weibull savings dominate overall fitness.
+
+## 6. Independent Skip Audit and Evolutionary Feedback Insight
+
+From 68 eligible behavioral or `C1` skip events, a frozen hash rank sampled 6 events per pair (18 events covering 24 distinct sources) for independent full Development evaluation and 256-state prospective validation [E2]:
+
+| Pair | Audited Events | Fitness Mismatches | Vector Mismatches | Island Opportunities | Above Global Best |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 0 | 6 | 0 | 0 | 4 | 0 |
 | 1 | 6 | 1 | 0 | 2 | 0 |
 | 2 | 6 | 1 | 1 | 1 | 0 |
-| Total | 18 | 2 | 1 | 7 | 0 |
+| **Total** | **18** | **2** | **1** | **7** | **0** |
 
-Pair 1 #129 scored 1.208 points above #122 despite agreeing on all 256 decisions. Pair 2 #166 scored 6.917 below #139 and differed at two validation positions. In six of the seven potential island improvements, the candidate and representative tied in fitness and both scored above the selected island's pre-skip best. The seven margins quantify potential improvements at the original skip events. The mismatch counts describe the 18 deterministically selected skip events, including repeated sources [E2].
+Only two skips differed in full fitness: Pair 1 `#129` (`+1.208` above `#122`, despite 256/256 validation agreement) and Pair 2 `#166` (`−6.917` below `#139`, differing at 2/256 validation states). Zero skipped candidates beat the historical global-best threshold. **Insight:** In 6 of the 7 selected-island opportunities, the skipped candidate **tied its representative in fitness** yet still exceeded the *target island's* pre-skip incumbent. Global behavioral deduplication maximizes evaluation savings, but blocking identical-behavior candidates across islands restricts cross-island fitness propagation—an important design trade-off in multi-island FunSearch.
 
-<!-- pagebreak -->
+## 7. Held-Out Packing Quality, Accounting, Limitations, and Conclusion
 
-## 7. Held-out packing quality
+**Held-out quality.** Evaluating the 9 final Development incumbents (8 unique source identities) on 4 OR3 (`N=500`) and 1 Weibull (`N=5,000`) held-out instances confirmed the Development result: Pairs 0–1 and Pair 2 controls tied at `−1,133.875` (`OR3 mean 209.75`, `Weibull 2,058`), whereas Pair 2 S2-N16 reached **`−1,112.000`** (`OR3 mean 224.00`, `Weibull 2,000`), a **`+21.875` improvement** (`+14.25` OR3 bins, `−58` Weibull bins).
 
-The held-out comparison uses each run's final Development incumbent, with ties broken by lowest island ID. Nine provenance rows map to eight measured source/body identities because Pair 0 Exact and S2-N16 share one source. The held-out split contains four 500-item OR3 instances and one 5,000-item Weibull instance.
+**Accounting & Limitations.** Documented LLM usage totals `591` requests (`51` pre-main pilot/diagnostic + `540` main), with `48` audit containers and `8+1` held-out containers (`0` LLM calls). Limitations include the retrospective designation of the OR3 held-out split after historical infrastructure exposure, five held-out instances, three matched pairs on a single RTX 5090 host, and unquantified pre-ledger connectivity calls (`>= 2`).
 
-| Pair | Method | OR3 mean bins | Weibull bins | Fitness |
-| --- | --- | ---: | ---: | ---: |
-| 0 | All methods | 209.75 | 2,058 | −1,133.875 |
-| 1 | All methods | 209.75 | 2,058 | −1,133.875 |
-| 2 | Standard and Exact | 209.75 | 2,058 | −1,133.875 |
-| 2 | S2-N16 | 224.00 | 2,000 | −1,112.000 |
-
-Pairs 0 and 1 tie. Pair 2 S2-N16 uses 14.25 more OR3 bins per instance and 58 fewer Weibull bins. Its equal-family fitness is 21.875 points higher. The direction repeats the Development trade-off. The 50/50 weighting gives one Weibull instance the same aggregate influence as the four OR3 instances together.
-
-## 8. Research accounting and limitations
-
-The proposal estimated approximately 570 requests (30 pilot plus 540 main). The known pre-main ledger reached 51: 30 earlier logged requests, three rejected V3 outputs, and 18 calls in the revised-prompt V4 pilot. The 540 matched main requests bring the documented total to 591 across these scopes. Earlier connectivity usage remains unquantified. Readiness preloads and infrastructure repairs are accounted separately.
-
-Independent audit used 24 full and 24 validation workers, with zero model requests. The held-out ledger records eight completed evaluations and one additional startup charge. The supplement accounts separately for the zero-charge guard stop and inert diagnostic. The audit-event table, resource receipts and nine held-out rows are indexed in the repository supplement [E2].
-
-The OR3 held-out split was designated retrospectively after historical whole-OR3 baseline evaluation and legacy reference-data initialization. The held-out comparison covers five instances. The live timing and search-quality comparisons cover three matched pairs on one host. The Pair 2 result compares complete live trajectories, each with its own search feedback and prompts.
-
-## 9. Conclusion
-
-At a matched generation budget, S2-N16 saved 35 full Development evaluations versus Exact. Final equal-family fitness tied in two pairs and was higher with S2-N16 in Pair 2 on both splits. A 16-state decision trace can screen source-distinct candidates before full packing evaluation.
-
-<!-- pagebreak -->
+**Conclusion.** At a matched 540-request budget, stratified 16-state behavioral fingerprinting (`S2-N16`) eliminated **42.2%** of full evaluations beyond exact-source caching, preserved or improved equal-family packing fitness in all three pairs, and demonstrated that separating structural state coverage from sandbox overhead and island-level deduplication is key to sample-efficient FunSearch.
 
 ## References
 
-[1] B. Romera-Paredes, M. Barekatain, A. Novikov, M. Balog, M. P. Kumar, E. Dupont, F. J. R. Ruiz, J. S. Ellenberg, P. Wang, O. Fawzi, P. Kohli and A. Fawzi. “Mathematical discoveries from program search with large language models.” *Nature*, 625(7995), 468–475, 2024. [doi:10.1038/s41586-023-06924-6](https://doi.org/10.1038/s41586-023-06924-6).
-
-[2] Google DeepMind. [FunSearch official source repository](https://github.com/google-deepmind/funsearch), online bin-packing evaluator and program search implementation. Apache-2.0 software license.
-
-[3] RayZhhh. [Course-linked FunSearch bin-packing implementation](https://github.com/RayZhhh/funsearch/tree/4b8b4e7d43287998500983d709dfa44be58fca91), commit `4b8b4e7d43287998500983d709dfa44be58fca91`. The repository NOTICE records the local source attribution.
-
-[4] J. E. Beasley. [OR-Library: one-dimensional bin packing](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/binpackinfo.html), `binpack3` uniform 500-item instances contributed by E. Falkenauer. Weibull benchmark methodology follows [1, 2].
-
-**Project evidence (internal records and repository supplements)**
-
-[E1] CS5491 State Policy v2, `docs/STATE_POLICY_V2_RESULTS.md`, `phase3/state_policy_v2/states.py` and `results/state_policy_v2/`. Frozen state construction, replay, and per-size measurements.
-
-[E2] CS5491 completed study, independent audit and held-out archive. `paper/SUPPLEMENT.md` indexes the `results/main_study/` tables. The latter contains receipt-derived observations and provenance digests. `REPRODUCIBILITY.md` specifies offline checks and runtime limits.
+[1] B. Romera-Paredes et al. "Mathematical discoveries from program search with large language models." *Nature*, 625(7995), 468–475, 2024. https://doi.org/10.1038/s41586-023-06924-6  
+[2] Google DeepMind. *FunSearch Official Source Repository*. Apache-2.0. https://github.com/google-deepmind/funsearch  
+[3] RayZhhh. *FunSearch Bin-Packing Implementation* (commit `4b8b4e7`). https://github.com/RayZhhh/funsearch  
+[4] J. E. Beasley. *OR-Library: One-Dimensional Bin Packing (`binpack3`)*. https://people.brunel.ac.uk/~mastjjb/jeb/orlib/binpackinfo.html  
+[E1] S. Hu. *CS5491 State Policy v2 (`states.py`, `replay.py`, `results/state_policy_v2/`)*. https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking  
+[E2] S. Hu. *CS5491 Main Study, Audit & Held-Out Archive (`results/main_study/`, `paper/SUPPLEMENT.md`)*. https://github.com/PomeloRuii/CS5491-FunSearch-BinPacking

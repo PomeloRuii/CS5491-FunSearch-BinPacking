@@ -7,12 +7,14 @@
   "max_tokens": 512,
   "reasoning_effort": "none",
   "context_length": 32768,
-  "policy": "obp-objective-alternatives-distinct-seeds-v3",
+  "policy": "obp-v4-substantive-feedback-v1",
   "acceptance": "phase3-numerical-ast-v2",
-  "logged_pilot_requests": 30,
+  "status": "completed",
+  "logged_pilot_requests": 51,
   "earlier_connectivity_count": null,
   "earlier_connectivity_minimum": 2,
   "authorized_remaining_generation_calls": 0,
-  "main_campaign_calls": 0,
+  "main_campaign_calls": 540,
+  "classified_total_requests": 591,
   "proposal_model_change": "Selected Qwen3.8 replaces original Qwen2.5-Coder-7B-Instruct plan."
 }

@@ -13,6 +13,7 @@
   "post_success_documents": "Historical design retained; separately versioned S2/C1/F1 implementation and actual completed results added.",
   "scientific_results_modified": false,
   "state_policy_v2_private_manifest_sha256": "665043f41d3ac5cd12d8ee6ef82caff49d5f228194a93cfda16e9028051499c3",
-  "state_policy_v2_source_projection": "Seven method files byte-identical to validated private source; raw data/banks, private orchestration state and execution receipts withheld; fresh-machine runtime not validated.",
-  "state_policy_v2_audit_projection": "Scalar outcomes retained; private dispatch slot locators omitted."
+  "state_policy_v2_source_projection": "Original sealed method files matched the validated private source; subsequent public submission pass added non-functional docstrings/comments and PEP 8 formatting across core modules while keeping executable logic unchanged.",
+  "state_policy_v2_audit_projection": "Scalar outcomes retained; private dispatch slot locators omitted.",
+  "main_study_submission_additions": "Includes sanitized controllers/helpers (phase3/main_study_v1/, phase3/main_study_auto_v1/, phase3/live_pilot_v1/, phase3/final_test_v1/), Development baselines (results/main_study/baselines.csv), Pair 2 winning heuristic (results/main_study/discovered_heuristics/pair2_s2_n16_candidate162.py), and offline/online dataset helper (tools/prepare_datasets.py). Raw dataset literals, live logs, and private approvals remain excluded."
 }
