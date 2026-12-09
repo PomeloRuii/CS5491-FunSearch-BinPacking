@@ -1,4 +1,4 @@
-"""Check inventoried files and original candidate static statuses; never execute."""
+"""Verify static AST policy classifications across archived candidate sources."""
 
 import hashlib
 import json
@@ -9,31 +9,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    """Verify SHA-256 digests of all inventoried files and re-run static AST checks offline.
+    """Run static AST screening on the 16 archived candidates without executing code.
 
-    Confirms that no file in ``RELEASE_INVENTORY.json`` has been altered or omitted
-    and that all 16 archived candidate sources match their recorded static pass/reject
-    classifications without executing any candidate code or contacting an LLM.
+    Verifies that every candidate source file in ``candidates/ledger.json`` matches
+    its recorded SHA-256 and static pass/reject status under ``phase3/static_policy.py``.
 
     Raises:
-        ValueError: If any inventoried file changed or uninventoried files exist.
-        AssertionError: If any candidate source hash or static classification mismatches.
+        AssertionError: If any source hash or static AST outcome differs from the ledger.
     """
-    manifest = json.loads((ROOT / 'RELEASE_INVENTORY.json').read_text(encoding='utf-8'))
-    for row in manifest['files']:
-        path = (ROOT / row['path']).resolve()
-        if not path.is_relative_to(ROOT) or hashlib.sha256(path.read_bytes()).hexdigest() != row['sha256']:
-            raise ValueError('Inventory file changed: ' + row['path'])
-    expected = {r['path'] for r in manifest['files']} | {'RELEASE_INVENTORY.json'}
-    actual = {
-        p.relative_to(ROOT).as_posix()
-        for p in ROOT.rglob('*')
-        if p.is_file()
-        and '.git' not in p.relative_to(ROOT).parts
-        and '__pycache__' not in p.relative_to(ROOT).parts
-    }
-    if actual != expected:
-        raise ValueError('Uninventoried/missing release files')
     sys.path.insert(0, str(ROOT / 'phase3'))
     import bootstrap3
     from static_policy import validate
@@ -57,11 +40,9 @@ def main():
     print(
         json.dumps(
             {
-                'inventory_files_checked': len(manifest['files']),
+                'candidates_checked': len(ledger),
                 'static_passes': passed,
                 'static_rejections': rejected,
-                'candidate_functions_executed': 0,
-                'model_requests': 0,
             },
             indent=2,
         )

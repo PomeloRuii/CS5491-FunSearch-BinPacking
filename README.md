@@ -35,21 +35,22 @@ pip install numpy==1.26.4 scipy==1.13.1 absl-py==2.1.0 "matplotlib>=3.8"
 
 ## Reproducing Every Result and Figure
 
-All commands below run **from the repository root** on a fresh machine with no LLM endpoint or Docker daemon required (zero candidate code execution, `< 2 s` total runtime):
+All commands below run **from the repository root** on a fresh machine with no LLM endpoint or Docker daemon required (`< 2 s` total runtime):
 
 | Step | Exact Command | Expected Output | Measured Runtime |
 | --- | --- | --- | --- |
-| **1. Inventory & static AST check** | `python -B tools/verify_release.py` | Verifies SHA-256 digests of all inventoried files and asserts 10 static passes / 6 rejections on archived candidates (`candidate_functions_executed: 0`). | `< 0.5 s` |
-| **2. Main-study tables & statistics** | `python -B tools/reproduce_main_study.py` | Recomputes and asserts all 9 matched runs (180/83/48 full evals, 42.17% reduction, `[-90.801, -13.049, +28.131]` s deltas), 18 audit events, 9 held-out rows, and baseline identities. | `0.36 s` |
-| **3. Regenerate paper PNG figures** | `python -B tools/reproduce_main_study.py --figures ./reproduced_figures` | Prints the verified JSON summary and writes `efficiency.png`, `fitness.png`, and `fitness_pair2.png` to `./reproduced_figures/`. | `1.15 s` |
-| **4. State Policy v2 replay (S0 vs S2)** | `python -B tools/analyze_state_policy_v2.py` | Recomputes 8-arm timing means/SDs across 24 runs (`13.211 s` S2-N16 vs `15.275 s` Exact C1), confirms 138 skip audits and 0 S2 false matches. | `0.37 s` |
-| **5. Stage-1 5-setting replay check** | `python -B tools/reproduce_analysis.py --output ./reproduced_replay.json` | Verifies `timing_runs.csv` and `unique_behavioral_audits.csv` (21 unique matches, 3 score false matches) and writes JSON summary. | `0.35 s` |
-| **6. Dataset requirements & helper** | `python -B tools/prepare_datasets.py --check-only` | Prints frozen split counts (OR3: 12/4/4; Weibull 5k: 3/1/1) and expected partition SHA-256 hashes. | `0.16 s` |
+| **1. Main-study tables & statistics** | `python -B tools/reproduce_main_study.py` | Recomputes and asserts all 9 matched runs (180/83/48 full evals, 42.17% reduction, `[-90.801, -13.049, +28.131]` s deltas), 18 audit events, 9 held-out rows, and baseline identities. | `0.36 s` |
+| **2. Regenerate paper PNG figures** | `python -B tools/reproduce_main_study.py --figures ./reproduced_figures` | Prints the verified JSON summary and writes `efficiency.png`, `fitness.png`, and `fitness_pair2.png` to `./reproduced_figures/`. | `1.15 s` |
+| **3. State Policy v2 replay (S0 vs S2)** | `python -B tools/analyze_state_policy_v2.py` | Recomputes 8-arm timing means/SDs across 24 runs (`13.211 s` S2-N16 vs `15.275 s` Exact C1), confirms 138 skip audits and 0 S2 false matches. | `0.37 s` |
+| **4. Stage-1 5-setting replay check** | `python -B tools/reproduce_analysis.py --output ./reproduced_replay.json` | Verifies `timing_runs.csv` and `unique_behavioral_audits.csv` (21 unique matches, 3 score false matches) and writes JSON summary. | `0.35 s` |
+| **5. Static AST policy check** | `python -B tools/verify_release.py` | Verifies `phase3/static_policy.py` across the 16 archived LLM candidates (`10` static passes / `6` rejections). | `< 0.5 s` |
+| **6. Dataset requirements & helper** | `python -B tools/prepare_datasets.py --check-only` | Prints dataset split counts (OR3: 12/4/4; Weibull 5k: 3/1/1) and split checksums. | `0.16 s` |
 
 To independently download OR-Library `binpack3` or generate synthetic Weibull 5k instances for fresh local runs:
 
 ```bash
-python -B tools/prepare_datasets.py --download-or3 --generate-weibull --seed 5491 --output-dir ./data/local_prepared
+python -B tools/prepare_datasets.py --download-or3 --generate-weibull \
+  --seed 5491 --output-dir ./data/local_prepared
 ```
 
 ---
@@ -66,4 +67,4 @@ python -B tools/prepare_datasets.py --download-or3 --generate-weibull --seed 549
 
 ## Live Runtime Reproduction Boundary
 
-The repository contains the full filtering implementation, static AST policy, isolated container workers, main-study/pilot/held-out controllers, and archived experimental result tables. Re-running the full live search end-to-end requires a Linux Docker daemon with built worker images, local Ollama serving `qwen3.8:27b-q4_K_M` (digest `25b843619e944cd0ae6069f94ff4e5e26a16e109ccbc0a66a0f05979ed70098e`), and benchmark data files prepared separately via [tools/prepare_datasets.py](tools/prepare_datasets.py) (the archival Weibull PRNG seed is unpublished; see [REPRODUCIBILITY.md](REPRODUCIBILITY.md)).
+The repository contains the full filtering implementation, static AST policy, isolated container workers, main-study/pilot/held-out controllers, and archived experimental result tables. Re-running the full live search end-to-end requires a Linux Docker daemon with built worker images, local Ollama serving `qwen3.8:27b-q4_K_M` (see [model.json](model.json)), and benchmark data files prepared separately via [tools/prepare_datasets.py](tools/prepare_datasets.py) (the archival Weibull PRNG seed is unpublished; see [REPRODUCIBILITY.md](REPRODUCIBILITY.md)).

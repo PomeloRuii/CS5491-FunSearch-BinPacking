@@ -11,7 +11,7 @@ conda run -n cs5491-funsearch python -B tools/reproduce_main_study.py
 python -B tools/reproduce_main_study.py --figures ./reproduced_figures
 ```
 
-- `tools/verify_release.py` verifies the SHA-256 inventory (`RELEASE_INVENTORY.json`) and validates all 16 archived static candidate classifications without executing candidate code.
+- `tools/verify_release.py` validates all 16 archived candidate static AST classifications under `phase3/static_policy.py` without executing candidate code.
 - `tools/reproduce_main_study.py` recomputes and asserts all main-study counts, timing contrasts, skip-audit totals, baseline scores, and held-out outcomes from `results/main_study/*.csv`. Passing `--figures` regenerates `efficiency.png`, `fitness.png`, and `fitness_pair2.png` (pixel hashes can vary across Matplotlib/font versions).
 
 | File | Unit and Contents |
@@ -35,4 +35,4 @@ python -B tools/reproduce_main_study.py --figures ./reproduced_figures
 
 ## Scope of Full Live Re-Execution
 
-The archived live runs executed on Windows with a Linux Docker Desktop backend, Python 3.10.22, NumPy 1.26.4, SciPy 1.13.1, absl-py 2.1.0, and local Ollama serving `qwen3.8:27b-q4_K_M` (digest `25b843619e944cd0ae6069f94ff4e5e26a16e109ccbc0a66a0f05979ed70098e`, context length 32,768) on an NVIDIA RTX 5090. Full end-to-end live re-execution requires a compatible GPU/Ollama setup, built Docker worker images, and independently prepared dataset files.
+The archived live runs executed on Windows with a Linux Docker Desktop backend, Python 3.10.22, NumPy 1.26.4, SciPy 1.13.1, absl-py 2.1.0, and local Ollama serving `qwen3.8:27b-q4_K_M` (see `model.json`, context length 32,768) on an NVIDIA RTX 5090. Full end-to-end live re-execution requires a compatible GPU/Ollama setup, built Docker worker images, and independently prepared dataset files.
