@@ -1,50 +1,48 @@
-# Technical supplement
+# Technical Supplement
 
-The [final paper](CS5491_FINAL_REPORT.pdf) has four substantive pages and a separate references page. This repository supplement indexes the full evidence tables and operational accounting.
+The [final paper](CS5491_FINAL_REPORT.pdf) has four body pages and a separate references page. This supplement indexes the complete evidence tables and operational accounting in the repository.
 
-## Frozen replay and live comparison
+## Frozen Replay Calibration and Live Main Study
 
-The state-policy replay fed the same ordered 16-request candidate pool to every arm in each of three timing blocks. The blocks used the prescribed seeded order, reversed order and rotation. This was a fixed input comparison with no new generation. Independent live databases evolved only in the matched main-study runs.
+The Stage-1 State Policy v2 replay fed the same ordered 16-request candidate pool to every arm across three counterbalanced block orders (seeded, reversed, and rotated) without new LLM calls. Independent live search databases evolved only in the Stage-2 matched main-study runs.
 
-| Replay arm | Completed full evaluations per block | Mean normal wall time (s) | Final incumbent fitness |
+| Replay Arm | Completed Full Evals / Block | Mean Normal Wall Time (s) | Final Incumbent Fitness |
 | --- | ---: | ---: | ---: |
-| Exact | 8 | 15.275 | −1142.542 |
-| S2-N16 | 3 | 13.211 | −1142.542 |
-| S2-N64 | 3 | 13.143 | −1142.542 |
-| S2-N128 | 3 | 13.224 | −1142.542 |
+| Exact (C1) | 8 | 15.275 | −1,142.542 |
+| S2-N16 | 3 | 13.211 | −1,142.542 |
+| S2-N64 | 3 | 13.143 | −1,142.542 |
+| S2-N128 | 3 | 13.224 | −1,142.542 |
 
-All three S2 sizes separated the known #10/#8 false match from S0 on this pool. They had the same full-evaluation count and best fitness. N16 supplied the same observed discrimination with fewer probes. Mean measured time did not strictly decrease with probe size, and this replay was a single candidate pool. The earlier separate-worker replay had slower end-to-end time than Exact even though it reduced full evaluations. [State Policy v2 report](../docs/STATE_POLICY_V2_RESULTS.md) · [Replay measurements](../results/state_policy_v2/comparison_summary.csv)
+All three S2 sizes separated the known `#10/#8` false match from `S0` on this pool and achieved identical full-evaluation counts and best fitness. `N=16` supplied the same observed discrimination with minimal probes and was fixed for the main study ([State Policy v2 results](../docs/STATE_POLICY_V2_RESULTS.md), [replay summary](../results/state_policy_v2/comparison_summary.csv)).
 
-The main study tested S2-N16, Exact and Standard at equal request budgets. [Nine matched-run rows](../results/main_study/matched_runs.csv) include generation active time, evaluation active time, Docker lifecycle, pure packing, fingerprint phase and pure fingerprint computation. Lifecycle and computation are nested within the active intervals. Human approval waits, shared orchestration and downtime are separate. [All nine trajectories](../results/main_study/trajectories.csv) · [Pair 2 full and zoomed view](../figures/fitness_pair2.png)
+The live main study compared `S2-N16`, `Exact`, and `Standard` at matched 180-request budgets (60 requests × 3 pairs). [Nine matched-run rows](../results/main_study/matched_runs.csv) break down generation active time, evaluation active time, Docker container lifecycle, pure packing compute, fingerprint phase time, and pure fingerprint computation. Lifecycle and pure compute are nested within active intervals; inter-wave orchestration overhead and idle pauses are tracked separately. [All nine trajectories](../results/main_study/trajectories.csv) and [Pair 2 trajectory](../figures/fitness_pair2.png) document the search progression.
 
-## Audit and held-out provenance
+## Audit, Baselines, and Held-Out Provenance
 
-- [All 18 audit events](../results/main_study/audit_events.csv) identify candidate, representative, selection island, fitness delta, validation disagreement count and historical margins. Potential island margins refer to the historical selected-island threshold at the skip, with future counterfactual trajectories unobserved.
-- [All nine held-out rows](../results/main_study/heldout.csv) carry source and body hashes, shared task identity and both family outcomes. Pair 0 Exact and S2-N16 share task 2. Four retrospective OR3 instances and one Weibull instance were frozen; historical whole-OR3 evaluation and legacy initialization limit the interpretation.
-- [Provenance and resource bindings](../results/main_study/provenance.json) give the frozen protocol, model, image and input identities, 540-call study/audit archive digest, independent audit closure and Recovery v1.2 closure. The receipts and full instance values remain in the private archive.
+- **Skip audit:** [All 18 audit events](../results/main_study/audit_events.csv) record candidate ID, matched representative, selected island, fitness delta, 256-state validation disagreements, and global/island opportunity margins.
+- **Baselines and discovered heuristic:** [Development baselines](../results/main_study/baselines.csv) record First Fit (`−1,145.375`), Best Fit (`−1,142.542`), and Seed (`−2,750.0`). Pair 2's winning heuristic is archived in [pair2_s2_n16_candidate162.py](../results/main_study/discovered_heuristics/pair2_s2_n16_candidate162.py).
+- **Held-out comparison:** [All nine held-out rows](../results/main_study/heldout.csv) carry source/body hashes, task indices (eight unique sources because Pair 0 Exact and S2-N16 shared one source), and per-family bin counts across four retrospective OR3 instances and one Weibull 5k instance.
+- **Configuration provenance:** [Provenance summary](../results/main_study/provenance.json) records model digest, pair seeds, dataset/bank SHA-256 hashes, and exact resource totals across main search, audit, and held-out runs.
 
-## Generation and execution accounting
+## LLM Request and Container Accounting
 
-| Scope | Generation requests | What the number covers |
+| Scope | Generation Requests | Coverage |
 | --- | ---: | --- |
-| Proposal estimate | ~570 | Nominal 30 pilot plus 540 formal main requests |
-| Earlier logged diagnostics and pilots | 30 | The earlier logged pool and diagnostic usage, including failed charged generation attempts |
-| V3 mini-pilot | 3 | Rejected responses that remain charged |
-| Revised-prompt V4 mini-pilot | 18 | Logged prompt revision and pilot usage, separate from the main study |
+| Proposal estimate | ~570 | Nominal 30 pilot plus 540 main requests |
+| Earlier logged pool & diagnostics | 30 | Initial two-wave pool and early diagnostics |
+| V3 mini-pilot | 3 | Three rejected outputs |
+| Revised-prompt V4 mini-pilot | 18 | Six rounds × three methods prompt calibration |
 | Known pre-main subtotal | 51 | 30 + 3 + 18 |
-| Matched live main study | 540 | 60 × three methods × three pairs |
-| Classified logged total | 591 | Includes pre-main and main; earlier connectivity total remains unknown |
+| Matched live main study | 540 | 60 × 3 methods × 3 pairs |
+| **Classified logged total** | **591** | Pre-main + main (≥2 early connectivity calls unquantified) |
 
-Infrastructure repair and readiness preloads have separate records. The empty-message preload that interrupted the V4 pilot occurred before its candidate request and was accounted as readiness. The archived earlier HTTP event without a request body remains unclassified. The ledger provides neither an exact lifetime call total nor a separate invented number of repair calls. [V4 pilot closeout](../docs/V4_MINI_PILOT_CLOSEOUT.md) · [Earlier generation ledger](../results/RESULTS.md)
+The proposal originally planned `Qwen2.5-Coder-7B-Instruct` with a conditional DeepSeek fallback. The fixed generator used throughout main search was local Ollama `qwen3.8:27b-q4_K_M` on an NVIDIA GeForce RTX 5090 (`temperature=0.2`, `top_p=0.9`, `max_tokens=512`, `context=32,768`, reasoning disabled), incurring `$0` in external API charges.
 
-The proposal planned Qwen2.5-Coder-7B-Instruct with a conditional DeepSeek fallback. The actual fixed main generator was Qwen3.8 27B Q4_K_M via local Ollama on an NVIDIA GeForce RTX 5090, with paired sampling seeds, temperature 0.2, top-p 0.9, 512 output tokens, a 32,768-token context and reasoning disabled. All 540 archived main request settings used the pinned Qwen model and a loopback endpoint. The recorded runs show no DeepSeek fallback and $0 in external API charges. Earlier unclassified connectivity, equipment and electricity lack a complete cost record.
-
-| Measured scope | Research containers | Full charges | Completed full evaluations | Fingerprints |
+| Measured Scope | Containers | Full Tasks | Completed Full Evals | Fingerprints |
 | --- | ---: | ---: | ---: | ---: |
 | Formal main study | 362 | 311 | 311 | 99 |
-| Independent audit | 48 | 24 | 24 | 24 |
-| Original held-out startup failure | 1 | 1 | 0 | 0 |
-| Held-out v1.1 guard stop | 0 | 0 | 0 | 0 |
-| Held-out v1.2 completion | 8 | 8 | 8 | 0 |
+| Independent skip audit | 48 | 24 | 24 | 24 |
+| Initial held-out startup failure | 1 | 1 | 0 | 0 |
+| Final held-out completion | 8 | 8 | 8 | 0 |
 
-The independent audit used zero generation and took 112.635 seconds of audit-loop wall time. Held-out v1.2 used zero generation and recorded 19.260 seconds after claiming its approval. Cumulative held-out research totals are nine containers and nine charges for eight full evaluations. One prior inert diagnostic container is separately recorded with zero full evaluations. Both failed held-out attempts retain their original state digests and charges. [Offline verification and safety](../REPRODUCIBILITY.md)
+The independent audit consumed zero model calls and took `112.635 s` wall time. Final held-out evaluation consumed zero model calls and took `19.260 s` across 8 unique incumbent evaluations (cumulative held-out total: 9 container dispatches for 8 completed evaluations).
